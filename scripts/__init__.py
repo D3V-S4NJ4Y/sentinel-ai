@@ -1,0 +1,3 @@
+"""
+SENTINEL-AI Package Configuration
+"""

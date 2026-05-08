@@ -1,0 +1,107 @@
+# =============================================================================
+# Default System Configuration for SENTINEL-AI
+# =============================================================================
+
+system:
+  name: "SENTINEL-AI"
+  version: "1.0.0"
+  environment: "production"      # production | development | testing
+  debug: false
+
+# ── Network Capture ──────────────────────────────────────────────────────────
+capture:
+  interface: "auto"              # auto-detect | eth0 | wlan0 | etc.
+  bpf_filter: "ip"              # Berkeley Packet Filter expression
+  packet_timeout: 1.0            # Seconds to wait for packets
+  flow_timeout: 120              # Flow idle timeout (seconds)
+  flow_max_duration: 600         # Max flow duration (seconds)
+  max_packets_per_flow: 1000     # Max packets before flushing a flow
+  queue_size: 10000              # Async packet queue size (bounded)
+  batch_size: 64                 # Flows to batch before inference
+  enable_pcap_write: false       # Write captured packets to PCAP
+  pcap_output_dir: "logs/pcap"   # Output directory for PCAP files
+
+# ── AI Engine ────────────────────────────────────────────────────────────────
+ai:
+  primary_model: "cnn_bilstm_attention"
+  secondary_model: "xgboost"
+  anomaly_model: "isolation_forest"
+  online_model: "river"
+  
+  # Confidence thresholds
+  primary_confidence_threshold: 0.70   # Min confidence to accept prediction
+  ensemble_confidence_threshold: 0.65  # Ensemble min threshold
+  anomaly_threshold: 0.5               # IsolationForest threshold
+  
+  # Ensemble weights
+  ensemble_weights:
+    cnn_bilstm: 0.60
+    xgboost: 0.30
+    isolation_forest: 0.10
+  
+  # Online learning
+  online_learning_enabled: true
+  online_update_interval: 1000       # Update River every N flows
+  online_checkpoint_interval: 5000   # Save River model every N flows
+  
+  # GPU settings
+  gpu_enabled: true                  # Use GPU if available
+  mixed_precision: true              # FP16 inference on GPU
+  
+  # Drift detection
+  drift_detection_enabled: true
+  drift_window_size: 1000
+  drift_threshold: 0.05
+
+# ── Defense Engine ────────────────────────────────────────────────────────────
+defense:
+  mode: "observe"                    # observe | active (--live-defense flag)
+  
+  # IP Blocking
+  auto_block_enabled: false          # Requires --live-defense flag
+  block_duration: 3600               # Seconds (1 hour)
+  whitelist:
+    - "127.0.0.1"
+    - "::1"
+    - "192.168.1.1"                  # Typical gateway
+  
+  # Threat score thresholds
+  thresholds:
+    critical: 9.0
+    high: 7.0
+    medium: 5.0
+    low: 3.0
+  
+  # Rate limiting
+  rate_limit_enabled: true
+  rate_limit_per_ip: 1000            # Packets/sec per IP before flagging
+  rate_limit_window: 10              # Window in seconds
+
+# ── Dashboard ─────────────────────────────────────────────────────────────────
+dashboard:
+  refresh_rate: 1.0                  # Seconds between dashboard updates
+  max_log_lines: 500                 # Max log lines to display
+  max_threat_history: 100            # Max threat events to keep in memory
+  max_packet_display: 50             # Max packets in live stream panel
+  enable_demo_mode: false            # Use simulated traffic
+
+# ── Storage ──────────────────────────────────────────────────────────────────
+storage:
+  database_path: "logs/sentinel.db"
+  max_incident_history: 100000       # Max incidents in DB
+  
+# ── Redis ────────────────────────────────────────────────────────────────────
+redis:
+  enabled: false                     # Enable Redis for caching/pub-sub
+  host: "localhost"
+  port: 6379
+  db: 0
+  password: null
+  max_connections: 10
+
+# ── Paths ─────────────────────────────────────────────────────────────────────
+paths:
+  artifacts_dir: "artifacts"
+  models_dir: "models"
+  logs_dir: "logs"
+  reports_dir: "logs/reports"

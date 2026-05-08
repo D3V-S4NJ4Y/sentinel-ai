@@ -1,0 +1,78 @@
+# SENTINEL-AI .gitignore
+# ========================
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.Python
+pip-log.txt
+
+# ── Virtual Environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.env
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# # ── Trained Model Files ───────────────────────────────────────────────────────
+# # (Large binary files — use DVC or share separately)
+# models/cnn_bilstm_attention/*.h5
+# models/xgboost/*.pkl
+# models/isolation_forest/*.pkl
+# models/river/*.pkl
+
+# ── Preprocessing Artifacts ───────────────────────────────────────────────────
+# (Generated from training notebook)
+artifacts/*.pkl
+artifacts/*.npz
+
+# ── Runtime Logs ─────────────────────────────────────────────────────────────
+logs/
+*.log
+
+# ── Database ─────────────────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ── PCAP Files ───────────────────────────────────────────────────────────────
+logs/pcap/
+*.pcap
+*.pcapng
+
+# ── Test Coverage ─────────────────────────────────────────────────────────────
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+
+# ── Sensitive Config ──────────────────────────────────────────────────────────
+.env
+# (Keep .env.example!)
+
+# ── Secrets ───────────────────────────────────────────────────────────────────
+k8s/secrets.yaml
+docker/secrets/
+
+# ── Temporary Files ───────────────────────────────────────────────────────────
+tmp/
+.tmp/
+scratch/
+*.bak
+*.tmp

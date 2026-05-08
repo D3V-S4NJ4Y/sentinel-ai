@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel-ai
+  namespace: sentinel
+  labels:
+    app: sentinel-ai
+    version: "1.0.0"
+    component: ids
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sentinel-ai
+  template:
+    metadata:
+      labels:
+        app: sentinel-ai
+        version: "1.0.0"
+    spec:
+      # Run as non-root (REST API only; capture requires root)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+
+      containers:
+        - name: sentinel-ai
+          image: sentinel-ai:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+
+          command: ["python", "main.py", "--headless"]
+
+          env:
+            - name: SENTINEL_ENV
+              value: "production"
+            - name: SENTINEL_LOG_LEVEL
+              value: "INFO"
+            - name: REDIS_HOST
+              value: "redis-service"
+            - name: REDIS_ENABLED
+              value: "true"
+            - name: SENTINEL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sentinel-secrets
+                  key: api-key
+            - name: SENTINEL_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: sentinel-secrets
+                  key: jwt-secret
+            - name: TF_CPP_MIN_LOG_LEVEL
+              value: "2"
+
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "500m"
+            limits:
+              memory: "8Gi"
+              cpu: "4000m"
+
+          volumeMounts:
+            - name: models
+              mountPath: /sentinel-ai/models
+              readOnly: true
+            - name: artifacts
+              mountPath: /sentinel-ai/artifacts
+              readOnly: true
+            - name: logs
+              mountPath: /sentinel-ai/logs
+            - name: config
+              mountPath: /sentinel-ai/config
+              readOnly: true
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: sentinel-models-pvc
+        - name: artifacts
+          persistentVolumeClaim:
+            claimName: sentinel-artifacts-pvc
+        - name: logs
+          persistentVolumeClaim:
+            claimName: sentinel-logs-pvc
+        - name: config
+          configMap:
+            name: sentinel-config
+
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 30

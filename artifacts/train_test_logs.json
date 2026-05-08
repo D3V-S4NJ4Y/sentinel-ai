@@ -1,0 +1,26 @@
+{
+  "dataset": "CIC-IDS-2017",
+  "classes": [
+    "benign",
+    "bot",
+    "bruteforce",
+    "ddos",
+    "dos",
+    "heartbleed",
+    "portscan",
+    "webattack"
+  ],
+  "train_time_sec": 617.6796357631683,
+  "best_val": {
+    "loss": 0.14731359481811523,
+    "accuracy": 0.964455246925354,
+    "precision": 0.9654896855354309,
+    "recall": 0.9630059003829956
+  },
+  "test_metrics": {
+    "accuracy": 0.9644190006884308,
+    "precision": 0.9765807571514064,
+    "recall": 0.9644190006884308,
+    "f1": 0.9684631276736897
+  }
+}

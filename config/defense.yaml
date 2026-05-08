@@ -1,0 +1,103 @@
+# =============================================================================
+# Defense Engine Configuration for SENTINEL-AI
+# =============================================================================
+
+# ── Firewall Automation ───────────────────────────────────────────────────────
+firewall:
+  backend: "auto"              # auto | iptables | nftables | netsh (Windows)
+  chain: "INPUT"               # iptables chain to add rules to
+  table: "filter"              # iptables table
+  
+  # Safety settings
+  dry_run: true                # Must be false + --live-defense flag to take effect
+  require_confirmation: true   # Require explicit --live-defense flag
+  
+  # Backup/restore
+  backup_rules_on_start: true
+  restore_rules_on_exit: true
+
+# ── IP Blocking Rules ──────────────────────────────────────────────────────────
+ip_blocking:
+  enabled: false               # Requires --live-defense flag
+  
+  # Minimum threat score before auto-blocking
+  auto_block_threshold: 9.0
+  
+  # Block durations (seconds)
+  block_durations:
+    ddos: 7200         # 2 hours
+    bruteforce: 3600   # 1 hour
+    portscan: 1800     # 30 minutes
+    bot: 86400         # 24 hours
+    webattack: 3600    # 1 hour
+    default: 3600      # 1 hour
+  
+  # IP whitelist (NEVER block these IPs)
+  permanent_whitelist:
+    - "127.0.0.0/8"
+    - "::1"
+    - "10.0.0.0/8"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+  
+  # Maximum blocked IPs at any time
+  max_blocked_ips: 1000
+
+# ── Alert Configuration ────────────────────────────────────────────────────────
+alerts:
+  log_alerts: true
+  console_alerts: true
+  
+  email:
+    enabled: false
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    smtp_tls: true
+    sender: "sentinel@example.com"
+    recipients:
+      - "soc@example.com"
+    username: "${SMTP_USERNAME}"
+    password: "${SMTP_PASSWORD}"
+  
+  webhook:
+    enabled: false
+    url: "${WEBHOOK_URL}"
+    headers:
+      Content-Type: "application/json"
+      Authorization: "Bearer ${WEBHOOK_TOKEN}"
+  
+  severity_levels:
+    critical: 9.0
+    high: 7.0
+    medium: 5.0
+    low: 3.0
+
+# ── Rate Limiting ──────────────────────────────────────────────────────────────
+rate_limiting:
+  enabled: true
+  syn_flood_pps: 1000
+  udp_flood_pps: 5000
+  icmp_flood_pps: 500
+  connection_rate: 100
+  window_size: 10
+
+# ── Incident Response Automation ─────────────────────────────────────────────
+auto_response:
+  ddos:
+    block_source: true
+    notify: true
+    escalate_after: 60
+  
+  bruteforce:
+    block_source: true
+    notify: true
+    max_attempts: 10
+  
+  portscan:
+    block_source: false
+    notify: true
+  
+  bot:
+    block_source: true
+    notify: true
+    report_to_threat_intel: false

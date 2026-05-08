@@ -1,0 +1,171 @@
+---
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sentinel
+  labels:
+    app: sentinel-ai
+
+---
+# Service — REST API
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentinel-api
+  namespace: sentinel
+  labels:
+    app: sentinel-ai
+spec:
+  selector:
+    app: sentinel-ai
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http
+  type: ClusterIP
+
+---
+# Service — Redis
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+  namespace: sentinel
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+  type: ClusterIP
+
+---
+# Redis Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: sentinel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - containerPort: 6379
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+
+---
+# ConfigMap — YAML configs
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+  namespace: sentinel
+data:
+  default.yaml: |
+    system:
+      name: "SENTINEL-AI"
+      version: "1.0.0"
+      environment: "production"
+    capture:
+      interface: "auto"
+      queue_size: 10000
+    ai:
+      gpu_enabled: false
+    redis:
+      enabled: true
+      host: "redis-service"
+
+---
+# Secret — API credentials
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sentinel-secrets
+  namespace: sentinel
+type: Opaque
+stringData:
+  api-key: "CHANGE_ME_IN_PRODUCTION"
+  jwt-secret: "CHANGE_ME_JWT_SECRET"
+
+---
+# PersistentVolumeClaims
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sentinel-models-pvc
+  namespace: sentinel
+spec:
+  accessModes: [ReadOnlyMany]
+  resources:
+    requests:
+      storage: 5Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sentinel-artifacts-pvc
+  namespace: sentinel
+spec:
+  accessModes: [ReadOnlyMany]
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sentinel-logs-pvc
+  namespace: sentinel
+spec:
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 20Gi
+
+---
+# HorizontalPodAutoscaler
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sentinel-hpa
+  namespace: sentinel
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sentinel-ai
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80

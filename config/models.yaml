@@ -1,0 +1,109 @@
+# =============================================================================
+# Model Configuration for SENTINEL-AI
+# Describes architecture and hyperparameters for all AI models
+# =============================================================================
+
+cnn_bilstm_attention:
+  # Model architecture (must match trained model exactly)
+  input_features: 65            # After VarianceThreshold feature selection
+  num_classes: 8                # benign, bot, bruteforce, ddos, dos, heartbleed, portscan, webattack
+  
+  # Architecture
+  cnn:
+    filters_1: 128
+    filters_2: 256
+    kernel_size: 3
+    padding: "same"
+    activation: "relu"
+    l2_reg: 0.0001
+  
+  pooling:
+    pool_size: 2
+    padding: "same"
+  
+  spatial_dropout:
+    rate: 0.2
+  
+  bilstm:
+    units: 128                  # BiLSTM(128) → 256 total output
+    return_sequences: true
+    name: "bilstm"
+  
+  attention:
+    num_heads: 4
+    key_dim: 64
+    name: "mha"
+  
+  dense:
+    units: 128
+    activation: "relu"
+    l2_reg: 0.0001
+  
+  dropout:
+    rate: 0.4
+  
+  output:
+    activation: "softmax"
+    name: "softmax"
+  
+  # Training params (for reference/retraining)
+  training:
+    batch_size: 256
+    epochs: 50
+    learning_rate: 0.0001
+    early_stopping_patience: 4
+    reduce_lr_patience: 2
+    reduce_lr_factor: 0.3
+    min_lr: 0.000001
+    seed: 42
+  
+  # Model file locations
+  model_file: "models/cnn_bilstm_attention/model.h5"
+  
+  # Class labels (must match label_encoder.pkl)
+  classes:
+    - "benign"
+    - "bot"
+    - "bruteforce"
+    - "ddos"
+    - "dos"
+    - "heartbleed"
+    - "portscan"
+    - "webattack"
+
+xgboost:
+  model_file: "models/xgboost/model.pkl"
+  n_estimators: 500
+  max_depth: 8
+  learning_rate: 0.1
+  subsample: 0.8
+  colsample_bytree: 0.8
+  use_label_encoder: false
+  eval_metric: "mlogloss"
+  random_state: 42
+  n_jobs: -1
+  tree_method: "hist"
+
+isolation_forest:
+  model_file: "models/isolation_forest/model.pkl"
+  n_estimators: 100
+  max_samples: "auto"
+  contamination: 0.1
+  random_state: 42
+  n_jobs: -1
+
+river:
+  model_file: "models/river/online_model.pkl"
+  algorithm: "HoeffdingTreeClassifier"
+  grace_period: 200
+  delta: 1.0e-7
+  tau: 0.05
+
+# Preprocessing artifacts (from existing training)
+preprocessing:
+  scaler_file: "artifacts/scaler.pkl"
+  label_encoder_file: "artifacts/label_encoder.pkl"
+  selector_file: "artifacts/selector.pkl"
+  scaler_type: "RobustScaler"
+  selector_type: "VarianceThreshold"
+  selector_threshold: 0.01

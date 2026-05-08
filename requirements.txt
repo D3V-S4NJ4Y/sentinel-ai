@@ -1,0 +1,75 @@
+# =============================================================================
+# SENTINEL-AI: AI Self-Learning Cyber Defense System
+# Requirements File — Production Grade
+# =============================================================================
+
+# ── Deep Learning ────────────────────────────────────────────────────────────
+tensorflow>=2.15.0,<2.17.0         # Primary DL framework (CNN+BiLSTM+Attention)
+tensorflow-metal>=1.1.0            ; sys_platform == "darwin"   # macOS GPU
+
+# ── Classical ML ─────────────────────────────────────────────────────────────
+scikit-learn>=1.4.0                # IsolationForest, preprocessing
+xgboost>=2.0.0                     # Fast secondary classifier
+joblib>=1.3.0                      # Pickle-compatible model serialization
+numpy>=1.26.0                      # Numerical computing
+pandas>=2.1.0                      # Dataframe operations
+
+# ── Online / Streaming Learning ──────────────────────────────────────────────
+river>=0.21.0                      # Incremental/online learning
+
+# ── Explainability ───────────────────────────────────────────────────────────
+shap>=0.44.0                       # SHAP-based model explanations
+
+# ── Packet Capture ───────────────────────────────────────────────────────────
+scapy>=2.5.0                       # Raw packet sniffing/crafting
+pyshark>=0.6                       # Wireshark-backed capture (optional alt)
+
+# ── Async & Performance ──────────────────────────────────────────────────────
+uvloop>=0.19.0                     ; sys_platform != "win32"  # High-perf event loop (Linux/macOS)
+asyncio-throttle>=1.0.2            # Rate limiting for async tasks
+aiofiles>=23.2.1                   # Async file I/O
+
+# ── TUI Dashboard ────────────────────────────────────────────────────────────
+textual>=0.50.0                    # Modern terminal UI framework
+rich>=13.7.0                       # Terminal formatting, tables, logs
+
+# ── Configuration ────────────────────────────────────────────────────────────
+pydantic>=2.5.0                    # Data validation and config schemas
+pydantic-settings>=2.1.0           # Settings management with env vars
+python-dotenv>=1.0.0               # .env file loading
+PyYAML>=6.0.1                      # YAML config parsing
+
+# ── Caching / Pub-Sub ────────────────────────────────────────────────────────
+redis>=5.0.0                       # Redis client for async caching & pub-sub
+aioredis>=2.0.1                    # Async Redis client
+
+# ── Database ─────────────────────────────────────────────────────────────────
+aiosqlite>=0.19.0                  # Async SQLite
+SQLAlchemy>=2.0.25                 # ORM (async mode)
+
+# ── Logging ──────────────────────────────────────────────────────────────────
+structlog>=24.1.0                  # Structured logging
+loguru>=0.7.2                      # Beautiful logging with rotation
+
+# ── System Monitoring ────────────────────────────────────────────────────────
+psutil>=5.9.6                      # CPU/RAM/Network metrics
+
+# ── Network & Security ───────────────────────────────────────────────────────
+python-iptables>=1.0.1             ; sys_platform == "linux"   # Linux iptables
+netifaces>=0.11.0                  # Network interface enumeration
+ipaddress                          # IP address manipulation (stdlib)
+
+# ── API Layer (Optional Phase) ───────────────────────────────────────────────
+fastapi>=0.109.0                   # REST API framework
+uvicorn[standard]>=0.27.0          # ASGI server
+httpx>=0.26.0                      # Async HTTP client
+
+# ── Utilities ────────────────────────────────────────────────────────────────
+click>=8.1.7                       # CLI argument parsing
+typer>=0.9.0                       # Modern CLI builder (built on Click)
+python-dateutil>=2.8.2             # Date/time utilities
+scipy>=1.12.0                      # Statistical functions
+matplotlib>=3.8.0                  # Plotting (for offline reports)
+
+# ── Development / Testing ────────────────────────────────────────────────────
+# (Install with: pip install -r requirements-dev.txt)

@@ -1,0 +1,59 @@
+# =============================================================================
+# Logging Configuration for SENTINEL-AI
+# =============================================================================
+
+version: 1
+disable_existing_loggers: false
+
+logging:
+  level: "INFO"
+  
+  files:
+    main:
+      path: "logs/sentinel.log"
+      level: "INFO"
+      max_bytes: 52428800     # 50 MB
+      backup_count: 10
+      encoding: "utf-8"
+    
+    threat:
+      path: "logs/threats.log"
+      level: "WARNING"
+      max_bytes: 104857600    # 100 MB
+      backup_count: 20
+      encoding: "utf-8"
+    
+    defense:
+      path: "logs/defense.log"
+      level: "INFO"
+      max_bytes: 52428800     # 50 MB
+      backup_count: 10
+      encoding: "utf-8"
+    
+    audit:
+      path: "logs/audit.log"
+      level: "INFO"
+      max_bytes: 104857600    # 100 MB
+      backup_count: 50
+      encoding: "utf-8"
+  
+  format:
+    text: "%(asctime)s | %(levelname)-8s | %(name)-20s | %(message)s"
+    json: true
+    timestamp_format: "ISO8601"
+  
+  loguru:
+    colorize: true
+    backtrace: true
+    diagnose: true
+
+  structlog:
+    processors:
+      - "structlog.stdlib.filter_by_level"
+      - "structlog.stdlib.add_logger_name"
+      - "structlog.stdlib.add_log_level"
+      - "structlog.stdlib.PositionalArgumentsFormatter"
+      - "structlog.processors.TimeStamper"
+      - "structlog.processors.StackInfoRenderer"
+      - "structlog.processors.format_exc_info"
+      - "structlog.processors.JSONRenderer"

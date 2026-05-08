@@ -1,0 +1,202 @@
+name: SENTINEL-AI CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  release:
+    types: [created]
+
+env:
+  PYTHON_VERSION: "3.11"
+  DOCKER_IMAGE: sentinel-ai
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  # ── Code Quality ────────────────────────────────────────────────────────────
+  lint:
+    name: Code Quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install linting tools
+        run: pip install ruff black isort mypy
+
+      - name: Run Ruff (lint + import sort)
+        run: |
+          cd sentinel-ai
+          ruff check . --ignore E501,E402
+
+      - name: Check Black formatting
+        run: |
+          cd sentinel-ai
+          black --check --diff .
+
+  # ── Unit Tests ──────────────────────────────────────────────────────────────
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          cd sentinel-ai
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run unit tests with coverage
+        env:
+          SENTINEL_AUTH_DISABLED: "true"
+        run: |
+          cd sentinel-ai
+          pytest tests/unit/ -v \
+            --cov=sentinel_ai \
+            --cov-report=xml \
+            --cov-report=term-missing \
+            --tb=short \
+            -q
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          file: sentinel-ai/coverage.xml
+          fail_ci_if_error: false
+
+  # ── Integration Tests ───────────────────────────────────────────────────────
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: unit-tests
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          cd sentinel-ai
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run integration tests
+        env:
+          SENTINEL_AUTH_DISABLED: "true"
+        run: |
+          cd sentinel-ai
+          pytest tests/integration/ -v --tb=short -q
+
+  # ── Syntax Check (all files) ─────────────────────────────────────────────────
+  syntax-check:
+    name: Syntax Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Check all Python files compile
+        run: |
+          find sentinel-ai -name "*.py" -not -path "*/__pycache__/*" | \
+          while read f; do
+            python -m py_compile "$f" || exit 1
+          done
+          echo "All Python files pass syntax check ✓"
+
+  # ── Docker Build ────────────────────────────────────────────────────────────
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests]
+    if: github.event_name != 'pull_request'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: sentinel-ai
+          file: sentinel-ai/docker/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.DOCKER_IMAGE }}:latest
+            ${{ env.REGISTRY }}/${{ env.DOCKER_IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64,linux/arm64
+
+  # ── Release ─────────────────────────────────────────────────────────────────
+  release:
+    name: Tag Release
+    runs-on: ubuntu-latest
+    needs: docker-build
+    if: github.event_name == 'release'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag release image
+        run: |
+          TAG=${{ github.event.release.tag_name }}
+          docker buildx imagetools create \
+            --tag ${{ env.REGISTRY }}/${{ env.DOCKER_IMAGE }}:${TAG} \
+            ${{ env.REGISTRY }}/${{ env.DOCKER_IMAGE }}:${{ github.sha }}
+
+  # ── Security Scan ────────────────────────────────────────────────────────────
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: docker-build
+    if: github.event_name != 'pull_request'
+
+    steps:
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: "${{ env.REGISTRY }}/${{ env.DOCKER_IMAGE }}:latest"
+          format: "table"
+          exit-code: "0"
+          severity: "CRITICAL,HIGH"
